@@ -9,7 +9,7 @@
     "start": "npm install --no-summary && npx tsc && node dist/channel.js"
   },
   "dependencies": {
-    "@linqapp/sdk": "^0.12.2",
+    "@linqapp/sdk": "^0.90.1",
     "@modelcontextprotocol/sdk": "^1.12.1"
   },
   "devDependencies": {

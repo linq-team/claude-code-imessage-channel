@@ -183,6 +183,13 @@ const linq = new Linq({
   baseURL: config.apiUrl,
 })
 
+// Every reaction type the API accepts. Keyed by the SDK's ReactionType so the
+// build fails if the SDK adds or drops a type and this list falls behind.
+const REACTION_TYPE_SET: Record<Linq.ReactionType, true> = {
+  love: true, like: true, dislike: true, laugh: true, emphasize: true, question: true, custom: true, sticker: true,
+}
+const REACTION_TYPES = Object.keys(REACTION_TYPE_SET) as Linq.ReactionType[]
+
 // --- MCP Channel Server ---
 
 const mcp = new Server(
@@ -197,7 +204,7 @@ const mcp = new Server(
 When you receive a message:
 - Read it and respond helpfully
 - Reply using the reply tool, passing the chat_id from the tag
-- Use the react tool to add tapback reactions (like, love, laugh, etc) when appropriate
+- Use the react tool to add tapback reactions (like, love, laugh, etc) when appropriate. For any other emoji use reaction "custom" with custom_emoji; to peel an emoji or image onto the message use reaction "sticker" with emoji, url or attachment_id
 - For longer tasks, stream your progress: send a short initial message with reply (e.g. "On it..."), then call edit_message with the message_id to update it as you work. The message edits in-place on their phone.
 - You can also send messages to new numbers using the send tool
 - Read receipts and typing indicators are sent automatically
@@ -246,13 +253,27 @@ mcp.setRequestHandler(ListToolsRequestSchema, async () => ({
     },
     {
       name: 'react',
-      description: 'React to a message with a tapback (like, love, dislike, laugh, emphasize, question)',
+      description: 'React to a message. Standard tapbacks: like, love, dislike, laugh, emphasize, question. "custom" is a tapback with any emoji (custom_emoji) or an image (url or attachment_id). "sticker" peels an emoji (emoji) or an image (url or attachment_id) onto the message bubble itself; stickers are iMessage-only and cannot be removed.',
       inputSchema: {
         type: 'object' as const,
         properties: {
           chat_id: { type: 'string', description: 'Chat ID' },
           message_id: { type: 'string', description: 'Message ID to react to' },
-          reaction: { type: 'string', description: 'Reaction type: like, love, dislike, laugh, emphasize, question' },
+          reaction: { type: 'string', enum: REACTION_TYPES, description: 'Reaction type: like, love, dislike, laugh, emphasize, question, custom, sticker' },
+          custom_emoji: { type: 'string', description: 'Emoji for a "custom" tapback, e.g. "😍". For "custom", pass exactly one of custom_emoji, url or attachment_id.' },
+          emoji: { type: 'string', description: 'Single emoji to peel onto the message as a "sticker", e.g. "🎉". For "sticker", pass exactly one of emoji, url or attachment_id. Not the same as custom_emoji, which makes a tapback.' },
+          url: { type: 'string', description: 'Linq attachment URL (the download_url of an uploaded attachment) of an image, for a "custom" image tapback or a "sticker". Use with custom or sticker only.' },
+          attachment_id: { type: 'string', description: 'ID of an image already uploaded as a Linq attachment, for a "custom" image tapback or a "sticker". Use with custom or sticker only.' },
+          placement: {
+            type: 'object',
+            description: 'Optional sticker position, size and rotation on the bubble. Only valid when reaction is "sticker".',
+            properties: {
+              x: { type: 'number', description: 'Horizontal position of the sticker centre as a fraction of bubble width: 0 left edge, 0.5 centre, 1 right edge.' },
+              y: { type: 'number', description: 'Vertical position of the sticker centre as a fraction of bubble height: 0 top edge, 0.5 centre, 1 bottom edge. Negative values sit above the bubble.' },
+              scale: { type: 'number', description: 'Size multiplier (0.05-2.5). Default is 1 for an image, 0.5 for an emoji.' },
+              rotation: { type: 'number', description: 'Clockwise rotation in degrees.' },
+            },
+          },
         },
         required: ['chat_id', 'message_id', 'reaction'],
       },
@@ -402,12 +423,21 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
 
   if (name === 'react') {
-    const { message_id, reaction } = args as { chat_id: string; message_id: string; reaction: string }
+    const { message_id, reaction, custom_emoji, emoji, url, attachment_id, placement } = args as {
+      chat_id: string
+      message_id: string
+      reaction: Linq.ReactionType
+    } & Pick<Linq.MessageAddReactionParams, 'custom_emoji' | 'emoji' | 'url' | 'attachment_id' | 'placement'>
     try {
       await linq.messages.addReaction(message_id, {
-        type: reaction as any,
+        type: reaction,
         operation: 'add',
         part_index: 0,
+        custom_emoji,
+        emoji,
+        url,
+        attachment_id,
+        placement,
       })
       return { content: [{ type: 'text' as const, text: `reacted with ${reaction}` }] }
     } catch (e: any) {
@@ -451,7 +481,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     try {
       const check = service === 'rcs'
         ? await linq.capability.checkRCS({ address: phone, from: config.fromPhone })
-        : await linq.capability.checkiMessage({ address: phone, from: config.fromPhone })
+        : await linq.capability.checkIMessage({ address: phone, from: config.fromPhone })
       const svc = service === 'rcs' ? 'RCS' : 'iMessage'
       return { content: [{ type: 'text' as const, text: check.available ? `${phone} supports ${svc}` : `${phone} does not support ${svc}` }] }
     } catch (e: any) {
