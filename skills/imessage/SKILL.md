@@ -7,7 +7,10 @@ You have access to iMessage via the Linq API. You can:
 
 1. **Reply** to inbound messages using the `reply` tool with the `chat_id` from the channel event
 2. **Send** new messages to any phone number using the `send` tool
-3. **React** to messages with tapbacks (like, love, laugh, dislike, emphasize, question) using the `react` tool
+3. **React** to messages using the `react` tool. `reaction` is one of:
+   - Standard tapbacks: `like`, `love`, `laugh`, `dislike`, `emphasize`, `question`
+   - `custom`: a tapback with any emoji (`custom_emoji`, e.g. `"😍"`) or an image (`url` or `attachment_id`). Pass exactly one.
+   - `sticker`: peels an emoji (`emoji`) or an image (`url` or `attachment_id`) onto the message bubble itself. Pass exactly one; optional `placement` (`x`, `y`, `scale`, `rotation`) sets where it lands. iMessage only, and stickers cannot be removed.
 4. **Edit** a previously sent message using `edit_message` for streaming progress updates
 5. **Effects** — add iMessage effects to reply or send with the optional `effect` parameter:
    - Screen: `confetti`, `fireworks`, `lasers`, `sparkles`, `celebration`, `hearts`, `love`, `balloons`, `happy_birthday`, `echo`, `spotlight`

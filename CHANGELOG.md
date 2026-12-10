@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `react` tool supports `custom` (any emoji or image tapback) and `sticker` reactions, with `custom_emoji`, `emoji`, `url`, `attachment_id` and `placement` inputs
+- Updated `@linqapp/sdk` to 0.90.1
+
 ## 0.2.0
 
 - Restructured as installable Claude Code plugin (`/plugin install imessage@linq`)

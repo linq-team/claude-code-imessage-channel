@@ -206,7 +206,7 @@ Environment variables (`LINQ_TOKEN`, `LINQ_FROM_PHONE`, etc.) override the `.env
 |------|---------|
 | `reply` | Reply to an inbound iMessage. Takes `chat_id` + `text`. Optional: `effect`, `reply_to`, `files`, `text_decorations`. Returns the sent message ID. |
 | `send` | Send to any phone number. Takes `to` + `text`. Optional: `effect`, `files`, `text_decorations`. Returns `chat_id` + `message_id`. |
-| `react` | Tapback reaction to a message by ID. Values: `like`, `love`, `laugh`, `dislike`, `emphasize`, `question`. |
+| `react` | React to a message by ID. Values: `like`, `love`, `laugh`, `dislike`, `emphasize`, `question`, `custom` (any emoji via `custom_emoji`, or an image via `url`/`attachment_id`), `sticker` (an emoji via `emoji`, or an image via `url`/`attachment_id`, with optional `placement`). |
 | `edit_message` | Edit a previously sent message. Useful for "working…" → result progress updates. |
 | `send_link` | Send a URL with a rich link preview card. Takes `chat_id` + `url`. Link must be the only content. |
 | `check_capability` | Check if a phone number supports iMessage or RCS. Takes `phone`, optional `service` (`imessage` or `rcs`). |
@@ -263,7 +263,7 @@ Style ranges can overlap, but animations cannot overlap with other animations or
 - **Access control** — pairing flow, allowlist, open, or disabled policy
 - **Read receipts** — auto-sent when your message is received
 - **Typing indicators** — shows typing while Claude processes
-- **Tapback reactions** — Claude can react with like, love, laugh, etc.
+- **Tapback reactions** — Claude can react with like, love, laugh, etc., any emoji as a custom tapback, or a sticker
 - **Ack reactions** — configurable tapback sent on message receipt
 - **Streaming edits** — send "working..." then update in-place (iOS 16+)
 - **Text decorations** — bold, italic, strikethrough, underline + animations (shake, explode, ripple, etc.)
